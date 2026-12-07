@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Шаурма</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{
+  --bg:var(--tg-theme-bg-color,#fff);--tx:var(--tg-theme-text-color,#1b1411);
+  --hint:var(--tg-theme-hint-color,#8a7f78);--line:color-mix(in srgb,var(--tx) 12%,transparent);
+  --chili:#d8321c;--sun:#ffc531;--on-sun:#2a1c00;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.35 -apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:96px}
+button,input,textarea{font:inherit;color:inherit}
+header{padding:20px 16px 8px}
+h1{margin:0;font-size:30px;font-weight:900;letter-spacing:-.02em}
+header p{margin:4px 0 0;color:var(--hint);font-size:14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;position:sticky;top:0;background:var(--bg);z-index:2;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1.5px solid var(--line);background:none;border-radius:99px;padding:8px 16px;font-weight:600}
+.tab.on{background:var(--chili);border-color:var(--chili);color:#fff}
+.row{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pic{flex:none;width:64px;height:64px;border-radius:18px;background:var(--sun);display:grid;place-items:center;font-size:34px}
+.info{flex:1;min-width:0}
+.info b{display:block;font-size:17px}
+.info small{display:block;color:var(--hint);font-size:13px;margin:2px 0 6px}
+.price{font-weight:800}
+.add,.step{flex:none}
+.add{border:0;background:var(--sun);color:var(--on-sun);font-weight:800;border-radius:99px;padding:9px 18px}
+.step{display:flex;align-items:center;gap:2px;background:var(--sun);color:var(--on-sun);border-radius:99px}
+.step button{border:0;background:none;color:inherit;width:36px;height:36px;font-size:22px;font-weight:700}
+.step span{min-width:20px;text-align:center;font-weight:800}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.cta{width:100%;border:0;border-radius:16px;background:var(--chili);color:#fff;font-weight:800;font-size:17px;padding:15px;display:flex;justify-content:space-between}
+.cta:disabled{opacity:.4}
+.top{display:flex;align-items:center;gap:8px;padding:16px 8px 4px}
+.back{border:0;background:none;font-size:26px;width:44px;height:44px}
+.top h2{margin:0;font-size:24px}
+.sec{padding:14px 16px 0}
+.sec h3{margin:0 0 8px;font-size:15px;color:var(--hint);font-weight:600}
+.line{display:flex;justify-content:space-between;padding:6px 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{border:1.5px solid var(--line);background:none;border-radius:14px;padding:12px;font-weight:600}
+.seg button.on{border-color:var(--chili);background:color-mix(in srgb,var(--chili) 10%,transparent)}
+input,textarea{width:100%;border:1.5px solid var(--line);background:none;border-radius:14px;padding:12px;margin-bottom:8px;outline:none}
+input:focus,textarea:focus{border-color:var(--chili)}
+input.bad{border-color:var(--chili)}
+.sum{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-weight:800}
+.done{text-align:center;padding:90px 24px}
+.done div{font-size:64px}
+.hide{display:none}
+@media (prefers-reduced-motion:no-preference){.step,.add{transition:transform .1s}.step:active,.add:active{transform:scale(.96)}}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <header><h1>Шаурма</h1><p>Готовим за 15–20 минут</p></header>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</div>
+
+<div id="checkout" class="hide">
+  <div class="top"><button class="back" id="back" aria-label="Назад">←</button><h2>Ваш заказ</h2></div>
+  <div class="sec" id="lines"></div>
+  <div class="sec"><h3>Как получить</h3>
+    <div class="seg" id="mode"><button data-v="delivery" class="on">Доставка</button><button data-v="pickup">Самовывоз</button></div></div>
+  <div class="sec"><h3>Контакты</h3>
+    <input id="addr" placeholder="Адрес: улица, дом, квартира" autocomplete="street-address">
+    <input id="phone" type="tel" placeholder="Телефон" autocomplete="tel">
+    <textarea id="note" rows="2" placeholder="Комментарий (без лука, поострее…)"></textarea></div>
+  <div class="sec"><h3>Оплата при получении</h3>
+    <div class="seg" id="pay"><button data-v="Наличными" class="on">Наличными</button><button data-v="Картой">Картой</button></div></div>
+  <div class="sec"><div class="sum" id="sum"></div></div>
+</div>
+
+<div id="done" class="done hide"><div>🌯</div><h2>Заказ отправлен</h2><p>Скоро свяжемся для подтверждения.</p></div>
+
+<div class="bar" id="bar"><button class="cta" id="cta"></button></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const DELIVERY_FEE = 100, FREE_FROM = 700;
+const MENU = [
+  {id:'cls', cat:'Шаурма', e:'🌯', n:'Классическая', d:'Курица, огурцы, помидоры, чесночный соус', p:280},
+  {id:'chz', cat:'Шаурма', e:'🧀', n:'Сырная', d:'Курица, сыр, капуста, сырный соус', p:320},
+  {id:'bef', cat:'Шаурма', e:'🥩', n:'Говядина', d:'Говядина, маринованный лук, томатный соус', p:350},
+  {id:'chi', cat:'Шаурма', e:'🌶️', n:'Острая', d:'Курица, халапеньо, соус чили', p:310},
+  {id:'fal', cat:'Шаурма', e:'🥙', n:'Фалафель', d:'Фалафель, хумус, свежие овощи', p:270},
+  {id:'fry', cat:'Добавки', e:'🍟', n:'Картофель фри', d:'Порция 150 г', p:150},
+  {id:'sg',  cat:'Добавки', e:'🧄', n:'Чесночный соус', d:'50 мл', p:40},
+  {id:'sc',  cat:'Добавки', e:'🧀', n:'Сырный соус', d:'50 мл', p:40},
+  {id:'mrs', cat:'Напитки', e:'🍓', n:'Морс', d:'Клюквенный, 0,3 л', p:100},
+  {id:'ayr', cat:'Напитки', e:'🥛', n:'Айран', d:'0,33 л', p:110},
+  {id:'col', cat:'Напитки', e:'🥤', n:'Кола', d:'0,33 л', p:120},
+];
+const CATS = [...new Set(MENU.map(i => i.cat))];
+const cart = {};
+let cat = CATS[0], view = 'menu', mode = 'delivery', pay = 'Наличными';
+
+const $ = id => document.getElementById(id);
+const rub = n => n.toLocaleString('ru-RU') + ' ₽';
+const sum = () => MENU.reduce((s, i) => s + (cart[i.id] || 0) * i.p, 0);
+const qty = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const fee = () => mode === 'delivery' && sum() < FREE_FROM ? DELIVERY_FEE : 0;
+const tap = () => tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('light');
+
+function renderTabs() {
+  $('tabs').innerHTML = CATS.map(c => `<button class="tab ${c === cat ? 'on' : ''}" data-c="${c}">${c}</button>`).join('');
+}
+function renderList() {
+  $('list').innerHTML = MENU.filter(i => i.cat === cat).map(i => {
+    const q = cart[i.id] || 0;
+    const ctl = q
+      ? `<div class="step"><button data-m="${i.id}" aria-label="Убрать">−</button><span>${q}</span><button data-a="${i.id}" aria-label="Добавить">+</button></div>`
+      : `<button class="add" data-a="${i.id}">Добавить</button>`;
+    return `<div class="row"><div class="pic">${i.e}</div><div class="info"><b>${i.n}</b><small>${i.d}</small><span class="price">${rub(i.p)}</span></div>${ctl}</div>`;
+  }).join('');
+}
+function renderCta() {
+  const b = $('cta');
+  if (view === 'menu') {
+    b.disabled = !qty();
+    b.innerHTML = qty() ? `<span>Перейти к заказу</span><span>${rub(sum())}</span>` : '<span>Выберите блюда</span>';
+  } else {
+    b.disabled = false;
+    b.innerHTML = `<span>Отправить заказ</span><span>${rub(sum() + fee())}</span>`;
+  }
+}
+function renderCheckout() {
+  $('lines').innerHTML = MENU.filter(i => cart[i.id]).map(i =>
+    `<div class="line"><span>${i.n} × ${cart[i.id]}</span><span>${rub(i.p * cart[i.id])}</span></div>`).join('');
+  $('addr').classList.toggle('hide', mode !== 'delivery');
+  const f = fee();
+  $('sum').innerHTML = (mode === 'delivery'
+    ? `<div class="line" style="font-weight:400"><span>Доставка</span><span>${f ? rub(f) : 'бесплатно'}</span></div>` : '') +
+    `<div class="line"><span>Итого</span><span>${rub(sum() + f)}</span></div>`;
+  renderCta();
+}
+function show(v) {
+  view = v;
+  $('menu').classList.toggle('hide', v !== 'menu');
+  $('checkout').classList.toggle('hide', v !== 'checkout');
+  if (tg) v === 'checkout' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (v === 'checkout') renderCheckout(); else renderCta();
+  scrollTo(0, 0);
+}
+
+$('tabs').onclick = e => { const c = e.target.dataset.c; if (c) { cat = c; renderTabs(); renderList(); } };
+$('list').onclick = e => {
+  const a = e.target.dataset.a, m = e.target.dataset.m;
+  if (a) cart[a] = (cart[a] || 0) + 1;
+  else if (m) { cart[m]--; if (!cart[m]) delete cart[m]; } else return;
+  tap(); renderList(); renderCta();
+};
+const seg = (id, fn) => $(id).onclick = e => {
+  const v = e.target.dataset.v; if (!v) return;
+  [...$(id).children].forEach(b => b.classList.toggle('on', b === e.target));
+  fn(v);
+};
+seg('mode', v => { mode = v; renderCheckout(); });
+seg('pay', v => { pay = v; });
+$('back').onclick = () => show('menu');
+if (tg) tg.BackButton.onClick(() => show('menu'));
+
+$('cta').onclick = () => {
+  if (view === 'menu') return show('checkout');
+  const phone = $('phone').value.trim(), addr = $('addr').value.trim();
+  const badPhone = phone.replace(/\D/g, '').length < 10;
+  const badAddr = mode === 'delivery' && addr.length < 5;
+  $('phone').classList.toggle('bad', badPhone);
+  $('addr').classList.toggle('bad', badAddr);
+  if (badPhone || badAddr) return;
+  const order = {
+    items: MENU.filter(i => cart[i.id]).map(i => ({id: i.id, qty: cart[i.id]})),
+    mode, address: mode === 'delivery' ? addr : '', phone, note: $('note').value.trim(), pay,
+  };
+  if (tg) { tg.sendData(JSON.stringify(order)); return; }
+  console.log('ORDER', order);
+  ['checkout', 'bar'].forEach(id => $(id).classList.add('hide'));
+  $('done').classList.remove('hide');
+};
+
+renderTabs(); renderList(); show('menu');
+</script>
+</body>
+</html>
